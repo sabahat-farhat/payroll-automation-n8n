@@ -1,0 +1,88 @@
+{
+  "name": "Mock Attendance API",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "attendance",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        -16
+      ],
+      "id": "254c1d9f-c594-4e0c-80df-692f850c3260",
+      "name": "Webhook",
+      "webhookId": "444541e0-39ba-439d-96a4-ee20a9c7f3eb"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        144,
+        -16
+      ],
+      "id": "5d853c8b-83b8-4b30-897d-a6c6475efd69",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Workflow: \"Mock Attendance API\"  — node: \"Attendance Data\" (Code)\n// Mode: Run Once for All Items\n// Pretends to be an external attendance tool (Tool A).\n// Note the realistic mess: IDs look like \"EMP-001\" here but \"EMP001\"\n// in the Employees sheet, one ID is lowercase, EMP009 is missing,\n// EMP011 doesn't exist in HR, and emp-010's days don't add up.\n// ============================================================\nconst month = ($input.first().json.query || {}).month || '2026-11';\n\nconst data = {\n  source: 'AttendancePro (mock)',\n  month: '2026-11',\n  working_days: 21,\n  records: [\n    { employee_code: 'EMP-001', days_present: 21, paid_leave: 0, unpaid_leave: 0, late_arrivals: 1 },\n    { employee_code: 'EMP-002', days_present: 18, paid_leave: 0, unpaid_leave: 3, late_arrivals: 0 },\n    { employee_code: 'EMP-003', days_present: 20, paid_leave: 1, unpaid_leave: 0, late_arrivals: 4 },\n    { employee_code: 'EMP-004', days_present: 21, paid_leave: 0, unpaid_leave: 0, late_arrivals: 0 },\n    { employee_code: 'EMP-005', days_present: 19, paid_leave: 2, unpaid_leave: 0, late_arrivals: 2 },\n    { employee_code: 'EMP-006', days_present: 21, paid_leave: 0, unpaid_leave: 0, late_arrivals: 7 },\n    { employee_code: 'EMP-007', days_present: 17, paid_leave: 2, unpaid_leave: 2, late_arrivals: 0 },\n    { employee_code: 'EMP-008', days_present: 20, paid_leave: 0, unpaid_leave: 1, late_arrivals: 3 },\n    { employee_code: 'emp-010', days_present: 23, paid_leave: 1, unpaid_leave: 0, late_arrivals: 0 },\n    { employee_code: 'EMP-011', days_present: 15, paid_leave: 0, unpaid_leave: 0, late_arrivals: 1 },\n  ],\n};\n\nif (month !== data.month) {\n  return [{ json: { source: data.source, month, working_days: null, records: [], error: `No attendance data for ${month}` } }];\n}\nreturn [{ json: data }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -16
+      ],
+      "id": "50fda670-b0f0-4fea-9e43-2629a5351636",
+      "name": "Attendance Data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Attendance Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendance Data": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "rQrVJ03nVl3mKb6n",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "aa6b32ef-7fe8-4225-95d2-469e7f58410e",
+  "meta": {
+    "instanceId": "12496441232886033d33231172923aef4919a3744beb421975571cae2cc96aad"
+  },
+  "nodeGroups": [],
+  "id": "pTgfLW6xLy6P07lT",
+  "tags": []
+}

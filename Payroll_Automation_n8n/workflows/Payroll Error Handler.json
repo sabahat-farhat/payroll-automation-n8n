@@ -1,0 +1,176 @@
+{
+  "name": "Payroll Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        -48
+      ],
+      "id": "a3f7ef92-f882-4729-944c-ffa2a98e1576",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "gobi3968@gmail.com",
+        "subject": "=🚨 n8n failure: {{ $json.workflow.name }}",
+        "message": "=Node: {{ $json.execution.lastNodeExecuted }} Error: {{ $json.execution.error.message }} Execution: {{ $json.execution.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        -48
+      ],
+      "id": "bc06e8c9-6fa4-438a-a6d9-003a680bd240",
+      "name": "Error Alert",
+      "webhookId": "b73a6c62-ad4c-4495-a511-769f01bad3d0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yASXV46AdgTW5YZx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1483510488,
+          "mode": "list",
+          "cachedResultName": "Error_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=1483510488"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow": "={{ $json.workflow.name }}",
+            "node": "={{ $json.execution.lastNodeExecuted }}",
+            "error_message": "={{ $json.execution.error.message }}",
+            "execution_url": "={{ $json.execution.url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -16,
+        -48
+      ],
+      "id": "6c38157e-485f-4601-9720-5e5e2515b124",
+      "name": "Log Error",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fa481374-4672-4e42-b504-1d0f43f1fc08",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "12496441232886033d33231172923aef4919a3744beb421975571cae2cc96aad"
+  },
+  "nodeGroups": [],
+  "id": "rQrVJ03nVl3mKb6n",
+  "tags": []
+}

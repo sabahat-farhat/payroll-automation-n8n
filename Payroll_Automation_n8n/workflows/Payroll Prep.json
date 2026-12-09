@@ -1,0 +1,1994 @@
+{
+  "name": "Payroll Prep",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -848,
+        -64
+      ],
+      "id": "f2bac450-02ba-4877-90b4-61c6b8ea4379",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -848,
+        -240
+      ],
+      "id": "e22998f2-ac9b-424a-a53e-a966f4f6ceca",
+      "name": "Schedule Trigger",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "696053cf-a603-48cb-b527-8e9612d0d4ec",
+              "name": "month",
+              "value": "2026-11",
+              "type": "string"
+            },
+            {
+              "id": "c2bed54a-c425-4fd5-a534-eb3d5e1e5056",
+              "name": "approver_email",
+              "value": "gobi3968@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "07e79898-fa8a-4c78-b4d8-8e4cf6affd24",
+              "name": "attendance_api_url",
+              "value": "http://localhost:5678/webhook/attendance",
+              "type": "string"
+            },
+            {
+              "id": "d4344751-a7c2-4274-8b8a-1253ce30d0e0",
+              "name": "payroll_sheet_url",
+              "value": "https://docs.google.com/spreadsheets/d/1PWpvP6G9a8arMVr2ECtEWZf95bX_hK7A/edit?gid=1603694223#gid=1603694223",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -624,
+        -64
+      ],
+      "id": "14ef0a54-b179-4f2c-96a9-24fde43e0716",
+      "name": "Config",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 204348973,
+          "mode": "list",
+          "cachedResultName": "Run_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=204348973"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -400,
+        -64
+      ],
+      "id": "30493b2f-429d-417b-ae15-9e5cdd70f256",
+      "name": "Read Run Log",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Workflow: \"Payroll Prep\" — node: \"Duplicate Guard\" (Code)\n// Mode: Run Once for All Items\n// Input: rows from \"Read Run Log\" (that node must have\n// Settings → \"Always Output Data\" ON, or an empty sheet stops the flow).\n// Stops payroll being processed twice for the same month.\n// ============================================================\nconst cfg = $('Config').first().json;\nconst month = String(cfg.month).trim();\n\nconst rows = $input.all().map(i => i.json).filter(r => r.run_id);\nconst BLOCKING = ['Pending Approval', 'Approved - Payslips Sent'];\nconst blocking = rows.filter(r =>\n  String(r.month).trim() === month && BLOCKING.includes(String(r.status).trim())\n);\n\nconst now = new Date();\nreturn [{\n  json: {\n    proceed: blocking.length === 0,\n    blocked_by: blocking.map(r => `${r.run_id} (${r.status})`).join(', '),\n    run_id: `PR-${month}-${String(now.getTime()).slice(-6)}`,\n    month,\n    started_at: now.toISOString(),\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        -64
+      ],
+      "id": "b783cb3d-b4d9-4cda-9b6e-6f84f5a8e743",
+      "name": "Duplicate Guard"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "997cbccc-f329-4653-bc1d-8f35fc2b8fe5",
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        48,
+        -64
+      ],
+      "id": "83dc8fe8-7763-4a3f-be99-4104c4d97bdf",
+      "name": "Not Duplicate?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Config').first().json.approver_email }}",
+        "subject": "=Payroll for {{ $json.month }} already processed",
+        "message": "=Blocked a duplicate run. Existing run(s): {{ $json.blocked_by }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        272,
+        32
+      ],
+      "id": "12d81ef2-2c7d-4b86-b1f3-f70f21ede33f",
+      "name": "Alert: Duplicate Blocked",
+      "webhookId": "7d105d16-1be8-431d-a2af-28d7b894dd77",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yASXV46AdgTW5YZx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1780868905,
+          "mode": "list",
+          "cachedResultName": "Employees",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=1780868905"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        -160
+      ],
+      "id": "8877dd8e-4c0a-4163-bd47-8c45b53515cb",
+      "name": "Read Employees",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.attendance_api_url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "month",
+              "value": "={{ $('Config').first().json.month }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        -160
+      ],
+      "id": "521ffaba-4fc2-4c41-bba4-cde7494c3862",
+      "name": "Get Attendance",
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1kbtUmpABiSRIKqvXTzJK60OsZQzF8sRx_aNbnXCDqsQ",
+          "mode": "list",
+          "cachedResultName": "Sales_CRM",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kbtUmpABiSRIKqvXTzJK60OsZQzF8sRx_aNbnXCDqsQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 714796637,
+          "mode": "list",
+          "cachedResultName": "Deals",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kbtUmpABiSRIKqvXTzJK60OsZQzF8sRx_aNbnXCDqsQ/edit#gid=714796637"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        -160
+      ],
+      "id": "1f9dd4e4-f14c-4e43-89b1-59e0d8881bcf",
+      "name": "Read Deals",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 567185538,
+          "mode": "list",
+          "cachedResultName": "Payroll_History",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=567185538"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        -160
+      ],
+      "id": "de72962b-0c57-4957-b5af-8cf1a9a6c641",
+      "name": "Read History",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// Workflow: \"Payroll Prep\" — node: \"Calculate Payroll\" (Code)\n// Mode: Run Once for All Items\n// Merges Employees (Sheets) + Attendance (API) + Deals (CRM sheet)\n// + last month's history, validates everything, and calculates pay.\n// All money math happens HERE in plain code — never in the AI.\n// ============================================================\nconst cfg   = $('Config').first().json;\nconst guard = $('Duplicate Guard').first().json;\nconst MONTH = String(cfg.month).trim();            // e.g. \"2026-11\"\nconst RUN_ID = guard.run_id;\nconst NOW = new Date().toISOString();\n\n// ---------- helpers ----------\nconst normId    = v => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // \"emp-001\" -> \"EMP001\"\nconst normEmail = v => String(v ?? '').trim().toLowerCase();\nconst num = v => {\n  if (v === null || v === undefined || v === '') return NaN;\n  if (typeof v === 'number') return v;\n  const s = String(v).replace(/,|\\s|PKR|Rs\\.?/gi, '');\n  return s.endsWith('%') ? parseFloat(s) / 100 : parseFloat(s);\n};\nconst monthKey = v => {                              // any date-ish value -> \"YYYY-MM\"\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') {                       // Google Sheets serial date\n    const d = new Date(Date.UTC(1899, 11, 30) + v * 86400000);\n    return d.toISOString().slice(0, 7);\n  }\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{1,2})/);\n  if (m) return `${m[1]}-${m[2].padStart(2, '0')}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);     // M/D/YYYY\n  if (m) return `${m[3]}-${m[1].padStart(2, '0')}`;\n  const d = new Date(s);\n  return isNaN(d) ? '' : d.toISOString().slice(0, 7);\n};\nconst prevMonth = ym => {\n  const [y, m] = ym.split('-').map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;\n};\nconst r0 = n => Math.round(n);\n\nconst exceptions = [];\nconst flag = (source, reference, issue, severity = 'High') =>\n  exceptions.push({ run_id: RUN_ID, month: MONTH, source, reference, issue, severity, logged_at: NOW });\n\n// ---------- load inputs ----------\nconst employees = $('Read Employees').all().map(i => i.json).filter(e => e.emp_id);\nconst att       = $('Get Attendance').first().json;\nconst deals     = $('Read Deals').all().map(i => i.json).filter(d => d.deal_id);\nconst history   = $('Read History').all().map(i => i.json).filter(h => h.emp_id);\n\nif (!employees.length) throw new Error('Employees sheet returned 0 rows — check the sheet/credentials.');\nif (!att || !Array.isArray(att.records)) throw new Error('Attendance API returned an unexpected response (no \"records\" array).');\nif (monthKey(att.month) !== MONTH) throw new Error(`Attendance API returned month \"${att.month}\" but payroll is for ${MONTH}. Stopping.`);\n\nconst workingDays = num(att.working_days);\nif (!(workingDays > 0)) throw new Error('Attendance API did not return a valid working_days value.');\n\n// ---------- index employees ----------\nconst empById = new Map(employees.map(e => [normId(e.emp_id), e]));\nconst empByEmail = new Map(employees.map(e => [normEmail(e.email), e]));\n\n// ---------- attendance ----------\nconst attById = new Map();\nfor (const a of att.records) {\n  const id = normId(a.employee_code);\n  if (attById.has(id)) { flag('Attendance API', a.employee_code, 'Duplicate attendance record — first one used'); continue; }\n  attById.set(id, a);\n  if (!empById.has(id)) flag('Attendance API', a.employee_code, 'Attendance record for an ID not in the Employees sheet (new joiner or wrong ID?)', 'Medium');\n}\n\n// ---------- sales (only Closed Won in this month) ----------\nconst salesByEmail = new Map();\nfor (const d of deals) {\n  if (String(d.stage).trim().toLowerCase() !== 'closed won') continue;\n  if (monthKey(d.close_date) !== MONTH) continue;\n  const amount = num(d.amount_pkr);\n  if (!(amount > 0)) { flag('Sales CRM', d.deal_id, 'Closed Won deal has no valid amount — excluded from commission'); continue; }\n  const email = normEmail(d.owner_email);\n  if (!empByEmail.has(email)) { flag('Sales CRM', d.deal_id, `Deal owner ${d.owner_email} not found in Employees — commission not assigned`); continue; }\n  salesByEmail.set(email, (salesByEmail.get(email) || 0) + amount);\n}\n\n// ---------- last month ----------\nconst PREV = prevMonth(MONTH);\nconst prevById = new Map(history.filter(h => monthKey(h.month) === PREV).map(h => [normId(h.emp_id), num(h.net_pay)]));\n\n// ---------- calculate ----------\nconst payroll = employees.map(e => {\n  const id = normId(e.emp_id);\n  const a = attById.get(id);\n  const base = num(e.base_salary_pkr);\n  const rate = num(e.commission_rate) || 0;\n  const row = {\n    run_id: RUN_ID, month: MONTH, emp_id: e.emp_id, name: e.name, email: e.email, department: e.department,\n    base_salary: base, working_days: workingDays,\n    days_present: '', paid_leave: '', unpaid_leave: '', late_count: '',\n    unpaid_deduction: '', late_deduction: '', sales_closed_pkr: '', commission: '',\n    net_pay: '', prev_net_pay: prevById.get(id) ?? '', change_pct: '', status: 'Ready', note: '',\n  };\n  const hold = note => { row.status = 'On Hold'; row.note = note; flag('Payroll check', e.emp_id, `${e.name}: ${note}`); };\n\n  if (!(base > 0)) { hold('Invalid base salary in Employees sheet'); return row; }\n  if (!a) { hold('No attendance record for this month — salary held for review'); return row; }\n\n  const present = num(a.days_present), paid = num(a.paid_leave) || 0, unpaid = num(a.unpaid_leave) || 0, late = num(a.late_arrivals) || 0;\n  Object.assign(row, { days_present: present, paid_leave: paid, unpaid_leave: unpaid, late_count: late });\n\n  if ([present, paid, unpaid, late].some(x => isNaN(x) || x < 0)) { hold('Attendance has missing or negative values'); return row; }\n  if (present + paid + unpaid > workingDays) { hold(`Attendance days (${present + paid + unpaid}) exceed working days (${workingDays})`); return row; }\n\n  const daily = base / workingDays;\n  const unpaidDed = unpaid * daily;\n  const lateDed = Math.floor(late / 3) * 0.5 * daily;        // policy: every 3 lates = half-day deduction\n  const sales = salesByEmail.get(normEmail(e.email)) || 0;\n  const commission = sales * rate;\n  const net = base - unpaidDed - lateDed + commission;\n  const prev = prevById.get(id);\n\n  Object.assign(row, {\n    unpaid_deduction: r0(unpaidDed), late_deduction: r0(lateDed),\n    sales_closed_pkr: r0(sales), commission: r0(commission), net_pay: r0(net),\n    change_pct: prev > 0 ? Math.round(((net - prev) / prev) * 1000) / 10 : '',\n  });\n  return row;\n});\n\nconst ready = payroll.filter(p => p.status === 'Ready');\nreturn [{\n  json: {\n    // these top-level fields map straight onto the Run_Log columns\n    run_id: RUN_ID, month: MONTH, started_at: guard.started_at, status: 'Pending Approval',\n    employees_total: payroll.length, payroll_ready: ready.length, on_hold: payroll.length - ready.length,\n    exceptions: exceptions.length, total_net_pay: ready.reduce((s, p) => s + p.net_pay, 0),\n    decision_at: '', notes: '',\n    // the actual data, used by later nodes\n    payroll_rows: payroll,\n    exception_list: exceptions,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        -160
+      ],
+      "id": "5a570d26-be2f-46c6-88a3-24d262f28bc7",
+      "name": "Calculate Payroll"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 204348973,
+          "mode": "list",
+          "cachedResultName": "Run_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=204348973"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employees_total",
+              "displayName": "employees_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payroll_ready",
+              "displayName": "payroll_ready",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "on_hold",
+              "displayName": "on_hold",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exceptions",
+              "displayName": "exceptions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_net_pay",
+              "displayName": "total_net_pay",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision_at",
+              "displayName": "decision_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1328,
+        16
+      ],
+      "id": "03a39421-1ede-412f-8849-1b814ab0ff1e",
+      "name": "Log Run Start",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Payroll Rows\" (Code) — Mode: Run Once for All Items\n// Turns the payroll array into one item per employee for Google Sheets.\n// ============================================================\nreturn $('Calculate Payroll').first().json.payroll_rows.map(r => ({ json: r }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        -160
+      ],
+      "id": "51e7e568-c928-4a37-bd52-808caa2e7ae0",
+      "name": "Payroll Rows"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1110086844,
+          "mode": "list",
+          "cachedResultName": "Payroll_Output",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=1110086844"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emp_id",
+              "displayName": "emp_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "base_salary",
+              "displayName": "base_salary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "working_days",
+              "displayName": "working_days",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "days_present",
+              "displayName": "days_present",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paid_leave",
+              "displayName": "paid_leave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unpaid_leave",
+              "displayName": "unpaid_leave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "late_count",
+              "displayName": "late_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unpaid_deduction",
+              "displayName": "unpaid_deduction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "late_deduction",
+              "displayName": "late_deduction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sales_closed_pkr",
+              "displayName": "sales_closed_pkr",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "commission",
+              "displayName": "commission",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "net_pay",
+              "displayName": "net_pay",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prev_net_pay",
+              "displayName": "prev_net_pay",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "change_pct",
+              "displayName": "change_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1584,
+        16
+      ],
+      "id": "f298536c-a241-4aad-b6f3-d764cf04e9b5",
+      "name": "Write Payroll Output",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Exception Rows\" (Code) — Mode: Run Once for All Items\n// One item per exception. If there are none, writes a single\n// \"No exceptions\" row so the audit trail shows the check ran.\n// ============================================================\nconst { run_id, month, exception_list } = $('Calculate Payroll').first().json;\nif (!exception_list.length) {\n  return [{ json: { run_id, month, source: '-', reference: '-', issue: 'No exceptions this run', severity: 'Info', logged_at: new Date().toISOString() } }];\n}\nreturn exception_list.map(e => ({ json: e }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        -160
+      ],
+      "id": "e200d311-6d6b-446d-93e3-efd69de3a043",
+      "name": "Exception Rows"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 509771217,
+          "mode": "list",
+          "cachedResultName": "Exceptions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=509771217"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1824,
+        16
+      ],
+      "id": "a4879820-bdde-4956-8205-1e6243631739",
+      "name": "Write Exceptions",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Build AI Input\" (Code) — Mode: Run Once for All Items\n// Prepares the facts + prompt for the AI. The AI only EXPLAINS\n// numbers we already calculated; it never calculates anything.\n// ============================================================\nconst c = $('Calculate Payroll').first().json;\nconst cfg = $('Config').first().json;\nconst fmt = n => 'PKR ' + Math.round(Number(n) || 0).toLocaleString('en-US');\n\nconst ready = c.payroll_rows.filter(p => p.status === 'Ready');\nconst facts = {\n  month: c.month,\n  run_id: c.run_id,\n  employees_total: c.employees_total,\n  ready_for_payment: c.payroll_ready,\n  on_hold: c.on_hold,\n  total_net_pay: fmt(c.total_net_pay),\n  employees: ready.map(p => ({\n    name: p.name, department: p.department,\n    net_pay: fmt(p.net_pay), last_month: p.prev_net_pay === '' ? 'n/a' : fmt(p.prev_net_pay),\n    change_pct: p.change_pct === '' ? 'n/a' : `${p.change_pct}%`,\n    commission: fmt(p.commission), unpaid_leave_days: p.unpaid_leave,\n    unpaid_deduction: fmt(p.unpaid_deduction), late_arrivals: p.late_count, late_deduction: fmt(p.late_deduction),\n  })),\n  held: c.payroll_rows.filter(p => p.status !== 'Ready').map(p => ({ name: p.name, reason: p.note })),\n  exceptions: c.exception_list.map(e => `${e.source} | ${e.reference} | ${e.issue}`),\n};\n\nconst prompt = `You are a careful payroll assistant writing an approval summary for the Finance Head.\n\nRULES:\n- Use ONLY the facts in the JSON below. Do NOT calculate, estimate or invent any number.\n- Plain text only. No markdown, no asterisks. Use \"- \" for bullet points.\n- Maximum 180 words.\n\nFORMAT:\nOVERVIEW: one sentence with the month, total net pay, how many are ready and how many are on hold.\nNOTABLE CHANGES: employees whose change_pct is 20% or more (up or down) and the reason (commission, unpaid leave or late deductions). Say \"None\" if there are none.\nON HOLD / ISSUES: each held employee and each exception in one short line, with the action Finance should take.\nRECOMMENDATION: one line, e.g. \"Safe to approve the X ready payslips; resolve the held items separately.\"\n\nFACTS (JSON):\n${JSON.stringify(facts, null, 2)}`;\n\nreturn [{ json: { prompt, run_id: c.run_id, month: c.month, sheet_url: cfg.payroll_sheet_url } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        -144
+      ],
+      "id": "176df55d-3a81-4a78-8a85-16f553a2d2f2",
+      "name": "Build AI Input"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2464,
+        32
+      ],
+      "id": "71455d94-b582-4866-bb7f-1e6dd1c5522c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UoC6VcmvgiM6LfeF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2304,
+        -144
+      ],
+      "id": "59ecf70b-f082-4fe0-b73c-4ffea2311fc0",
+      "name": "AI Summary",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Config').first().json.approver_email }}",
+        "subject": "=Payroll approval needed – {{ $('Build AI Input').first().json.month }}",
+        "message": "={{ $json.text }}\n\nFull breakdown: {{ $('Build AI Input').first().json.sheet_url }}\nRun ID: {{ $('Build AI Input').first().json.run_id }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        -144
+      ],
+      "id": "11367e8d-b10a-4cdb-b225-8b56f120dcd3",
+      "name": "Request Approval",
+      "webhookId": "68732c1a-5e43-445b-b203-c3ad947de590",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yASXV46AdgTW5YZx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4e18dd04-5351-49bb-8c07-45304034d5db",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2848,
+        -144
+      ],
+      "id": "8419f761-6960-499d-b823-3568a99eb1c8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Prepare Payslips\" (Code) — Mode: Run Once for All Items\n// One item per employee who is \"Ready\". Values are pre-formatted\n// for the Google Docs template placeholders like [[NET_PAY]].\n// ============================================================\nconst c = $('Calculate Payroll').first().json;\nconst fmt = n => 'PKR ' + Math.round(Number(n) || 0).toLocaleString('en-US');\nconst [y, m] = c.month.split('-').map(Number);\nconst monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });\n\nreturn c.payroll_rows\n  .filter(p => p.status === 'Ready')\n  .map(p => ({\n    json: {\n      emp_id: p.emp_id,\n      email: p.email,\n      file_name: `Payslip - ${p.name} - ${monthLabel}`,\n      NAME: p.name,\n      EMP_ID: p.emp_id,\n      DEPARTMENT: p.department,\n      MONTH: monthLabel,\n      BASE: fmt(p.base_salary),\n      UNPAID: `- ${fmt(p.unpaid_deduction)} (${p.unpaid_leave} unpaid day${p.unpaid_leave === 1 ? '' : 's'})`,\n      LATE: `- ${fmt(p.late_deduction)} (${p.late_count} late arrival${p.late_count === 1 ? '' : 's'})`,\n      COMMISSION: `+ ${fmt(p.commission)}`,\n      NET_PAY: fmt(p.net_pay),\n      RUN_ID: c.run_id,\n    },\n  }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -256
+      ],
+      "id": "2f95ebce-93b3-4fa2-90fa-540f4d665927",
+      "name": "Prepare Payslips",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "1pdtDTZ3KdnEtLBiG55B2zIe7gcGnxE6aTuNud8eq7ew",
+          "mode": "list",
+          "cachedResultName": "Payslip_Template",
+          "cachedResultUrl": "https://docs.google.com/document/d/1pdtDTZ3KdnEtLBiG55B2zIe7gcGnxE6aTuNud8eq7ew/edit?usp=drivesdk"
+        },
+        "name": "={{ $json.file_name }}",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1JdMStn_NNZWnRyeNe59GT_5WpHuSaaZh",
+          "mode": "list",
+          "cachedResultName": "Payslips",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1JdMStn_NNZWnRyeNe59GT_5WpHuSaaZh"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3536,
+        -368
+      ],
+      "id": "f05a3ebf-d8d7-4ca8-bac1-a1179e51cfdf",
+      "name": "Copy Template",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "8eMQHESKX8qKvOvi",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "replaceAll",
+              "text": "[[NAME]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.NAME }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[EMP_ID]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.EMP_ID }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[DEPARTMENT]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.DEPARTMENT }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[MONTH]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.MONTH }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[BASE]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.BASE }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[UNPAID]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.UNPAID }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[LATE]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.LATE }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[COMMISSION]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.COMMISSION }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[NET_PAY]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.NET_PAY }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "[[RUN_ID]]",
+              "replaceText": "={{ $('Prepare Payslips').item.json.RUN_ID }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3712,
+        -240
+      ],
+      "id": "bb246593-f9dc-4dcd-955f-51bfdeac5e04",
+      "name": "Fill Payslip",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "9ySupVZj7Y2T6G6x",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Copy Template').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          },
+          "fileName": "={{ $('Prepare Payslips').item.json.file_name }}.pdf"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3888,
+        -352
+      ],
+      "id": "9cc6ad81-2d6c-46ff-babf-b4ee53d90114",
+      "name": "Download PDF",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "8eMQHESKX8qKvOvi",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Payslips').item.json.email }}",
+        "subject": "=Your payslip – {{ $('Prepare Payslips').item.json.MONTH }}",
+        "message": "=Hi {{ $('Prepare Payslips').item.json.NAME }}, your payslip for {{ $('Prepare Payslips').item.json.MONTH }} is attached. Net pay: {{ $('Prepare Payslips').item.json.NET_PAY }}.",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4048,
+        -224
+      ],
+      "id": "48fc0612-3304-4197-a42c-4057673fa398",
+      "name": "Email Payslip",
+      "webhookId": "a0d3d3dc-7fd5-4f2c-bfe5-f6ac90aaac17",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yASXV46AdgTW5YZx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Finalize Run\" (Code) — Mode: Run Once for All Items\n// Runs after all payslips are emailed. Output maps onto Run_Log\n// columns; the next node updates the row matching run_id.\n// ============================================================\nconst c = $('Calculate Payroll').first().json;\nconst sent = $('Email Payslip').all().length;\nreturn [{\n  json: {\n    run_id: c.run_id,\n    status: 'Approved - Payslips Sent',\n    decision_at: new Date().toISOString(),\n    notes: `${sent} payslips emailed; ${c.on_hold} on hold; ${c.exceptions} exceptions logged`,\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4224,
+        -336
+      ],
+      "id": "9e52c01c-c918-4b5f-a58e-da48413eb2d4",
+      "name": "Finalize Run"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 204348973,
+          "mode": "list",
+          "cachedResultName": "Run_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=204348973"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "run_id"
+          ],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "employees_total",
+              "displayName": "employees_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payroll_ready",
+              "displayName": "payroll_ready",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "on_hold",
+              "displayName": "on_hold",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "exceptions",
+              "displayName": "exceptions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_net_pay",
+              "displayName": "total_net_pay",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decision_at",
+              "displayName": "decision_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payroll_rows",
+              "displayName": "payroll_rows",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "exception_list",
+              "displayName": "exception_list",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4384,
+        -208
+      ],
+      "id": "1b16c7d3-df82-41ef-b072-b14b8bd812fb",
+      "name": "Update Run Log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// node: \"Mark Rejected\" (Code) — Mode: Run Once for All Items\n// Rejected runs don't block a re-run (the guard only blocks\n// \"Pending Approval\" and \"Approved - Payslips Sent\").\n// ============================================================\nconst c = $('Calculate Payroll').first().json;\nreturn [{\n  json: {\n    run_id: c.run_id,\n    status: 'Rejected',\n    decision_at: new Date().toISOString(),\n    notes: 'Rejected by approver. Fix the data and run again.',\n  },\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        48
+      ],
+      "id": "918b3e98-c626-4bc6-84c1-119424b6b2ed",
+      "name": "Mark Rejected"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34",
+          "mode": "list",
+          "cachedResultName": "Payroll_Workbook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 204348973,
+          "mode": "list",
+          "cachedResultName": "Run_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13Ju74XJ2fni_dVnkbHcWh240fJULRJmwTwhtaWRZO34/edit#gid=204348973"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "run_id"
+          ],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "month",
+              "displayName": "month",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employees_total",
+              "displayName": "employees_total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payroll_ready",
+              "displayName": "payroll_ready",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "on_hold",
+              "displayName": "on_hold",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exceptions",
+              "displayName": "exceptions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_net_pay",
+              "displayName": "total_net_pay",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision_at",
+              "displayName": "decision_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payroll_rows",
+              "displayName": "payroll_rows",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exception_list",
+              "displayName": "exception_list",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3616,
+        48
+      ],
+      "id": "df12ae49-3da9-4a9e-96ec-d609efd198d0",
+      "name": "Update Run Log (Rejected)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3vXH7T4iNBxiVdC8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Config').first().json.approver_email }}",
+        "subject": "=Payroll {{ $json.run_id }} rejected",
+        "message": "Nothing was sent to employees. Fix the data and run again.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        48
+      ],
+      "id": "b56eba86-798f-4cea-b85c-6ec36319664f",
+      "name": "Notify Rejected",
+      "webhookId": "bd3b7fbe-fca6-49cf-b03b-8b551670fbcb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "yASXV46AdgTW5YZx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Guard",
+        "height": 224,
+        "width": 688
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "52eb5a1c-48f2-456a-a83d-a816a3fde50f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Collect from 3 systems",
+        "height": 192,
+        "width": 880
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        -208
+      ],
+      "typeVersion": 1,
+      "id": "46881143-2e00-48f4-9909-f9cbf18744c2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Validate & calculate",
+        "height": 432,
+        "width": 768,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1184,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "d7d6a34c-8030-4844-ac7a-844968759e64",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 4. AI + human approval\n",
+        "height": 432,
+        "width": 1040
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2000,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "70f19767-a902-4058-b59a-e26338abd80a",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 5. Payslips",
+        "height": 336,
+        "width": 1280,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3296,
+        -384
+      ],
+      "typeVersion": 1,
+      "id": "726a254d-8d95-441e-8b4b-d633e9d72da8",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Run Log": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Guard": {
+      "main": [
+        [
+          {
+            "node": "Not Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Read Employees",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Duplicate Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Employees": {
+      "main": [
+        [
+          {
+            "node": "Get Attendance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Attendance": {
+      "main": [
+        [
+          {
+            "node": "Read Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Deals": {
+      "main": [
+        [
+          {
+            "node": "Read History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read History": {
+      "main": [
+        [
+          {
+            "node": "Calculate Payroll",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Payroll": {
+      "main": [
+        [
+          {
+            "node": "Log Run Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Run Start": {
+      "main": [
+        [
+          {
+            "node": "Payroll Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payroll Rows": {
+      "main": [
+        [
+          {
+            "node": "Write Payroll Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Payroll Output": {
+      "main": [
+        [
+          {
+            "node": "Exception Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exception Rows": {
+      "main": [
+        [
+          {
+            "node": "Write Exceptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Exceptions": {
+      "main": [
+        [
+          {
+            "node": "Build AI Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Input": {
+      "main": [
+        [
+          {
+            "node": "AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Summary": {
+      "main": [
+        [
+          {
+            "node": "Request Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Approval": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Prepare Payslips",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Payslips": {
+      "main": [
+        [
+          {
+            "node": "Copy Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy Template": {
+      "main": [
+        [
+          {
+            "node": "Fill Payslip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Payslip": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Email Payslip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Payslip": {
+      "main": [
+        [
+          {
+            "node": "Finalize Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Run": {
+      "main": [
+        [
+          {
+            "node": "Update Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Rejected": {
+      "main": [
+        [
+          {
+            "node": "Update Run Log (Rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Run Log (Rejected)": {
+      "main": [
+        [
+          {
+            "node": "Notify Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "rQrVJ03nVl3mKb6n",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b68d399f-e45e-4235-ba69-89ae0007631b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "12496441232886033d33231172923aef4919a3744beb421975571cae2cc96aad"
+  },
+  "nodeGroups": [],
+  "id": "boe5zyKFtZT5ety5",
+  "tags": []
+}
